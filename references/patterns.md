@@ -1,82 +1,66 @@
 # Credit-Killing Patterns Reference
 
-37 patterns that waste tokens and cause re-prompts. Read this file when the user pastes a bad prompt and asks you to fix it, or when diagnosing why a prompt is underperforming.
-
----
+Load when fixing an underperforming prompt or diagnosing re-prompts. Fix silently; flag only if a fix alters user intent.
 
 ## Task Patterns
 
-| # | Pattern | Bad Example | Fixed |
-|---|---------|------------|-------|
-| 1 | **Vague task verb** | "help me with my code" | "Refactor `getUserData()` to use async/await and handle null returns" |
-| 2 | **Unrelated tasks in one prompt** | "fix login and write a sales email" | Split unrelated outcomes; combine related work with shared acceptance criteria |
-| 3 | **No success criteria** | "make it better" | "Done when the function passes existing unit tests and handles null input without throwing" |
-| 4 | **Over-permissive agent** | "do whatever it takes" | Explicit allowed actions list + explicit forbidden actions list |
-| 5 | **Emotional task description** | "it's totally broken, fix everything" | "Throws uncaught TypeError on line 43 when `user` is null" |
-| 6 | **Build-the-whole-thing** | "build my entire app" | Break into Prompt 1 (scaffold), Prompt 2 (core feature), Prompt 3 (polish) |
-| 7 | **Implicit reference** | "now add the other thing we discussed" | Always restate the full task — never reference "the thing we discussed" |
-
----
+| # | Pattern | Bad | Fix |
+|---|---|---|---|
+| 1 | Vague task verb | "help me with my code" | "Refactor `getUserData()` to async/await and handle null returns" |
+| 2 | Unrelated tasks combined | "fix login and write a sales email" | Split unrelated outcomes; combine only shared-contract work |
+| 3 | No success criteria | "make it better" | "Done when existing unit tests pass and null input does not throw" |
+| 4 | Over-permissive agent | "do whatever it takes" | Explicit allowed and forbidden action lists |
+| 5 | Emotional symptom | "it's broken, fix everything" | "Uncaught TypeError at line 43 when `user` is null" |
+| 6 | Whole-app one-shot | "build my entire app" | Sequence into scaffold → core feature → polish prompts |
+| 7 | Implicit reference | "add the other thing we discussed" | Restate the full task explicitly |
 
 ## Context Patterns
 
-| # | Pattern | Bad Example | Fixed |
-|---|---------|------------|-------|
-| 8 | **Assumed prior knowledge** | "continue where we left off" | Include Memory Block with all prior decisions |
-| 9 | **No project context** | "write a cover letter" | "PM role at B2B fintech, 2yr SWE experience transitioning to product, shipped 3 features as tech lead" |
-| 10 | **Forgotten stack** | New prompt contradicts prior tech choice | Always include Memory Block with established stack |
-| 11 | **Hallucination invite** | "what do experts say about X?" | "Cite only sources you are certain of. If uncertain, say so explicitly rather than guessing." |
-| 12 | **Undefined audience** | "write something for users" | "Non-technical B2B buyers, no coding knowledge, decision-maker level" |
-| 13 | **No mention of prior failures** | (blank) | "I already tried X and it didn't work because Y. Do not suggest X." |
-
----
+| # | Pattern | Bad | Fix |
+|---|---|---|---|
+| 8 | Assumed or conflicting session history | "continue where we left off" / stack drift | Prepend Memory Block with locked stack, architecture, and prior decisions |
+| 9 | Missing domain context | "write a cover letter" | State role, domain, years of experience, and concrete proof |
+| 10 | Hallucination invite / unbounded facts | "what do experts say about X?" | Require verifiable citations and `[uncertain]` flags |
+| 11 | Undefined audience | "write something for users" | Specify reader role, technical level, and decision goal |
+| 12 | Omitted failed attempts | (blank) | State what was tried, why it failed, and forbid repeating it |
 
 ## Format Patterns
 
-| # | Pattern | Bad Example | Fixed |
-|---|---------|------------|-------|
-| 14 | **Missing output format** | "explain this concept" | "3 bullet points, each under 20 words, with a one-sentence summary at top" |
-| 15 | **Implicit length** | "write a summary" | "Write a summary in exactly 3 sentences" |
-| 16 | **Missing domain perspective** | Specialized task without domain context | Add an expert role only when it changes the result |
-| 17 | **Vague aesthetic adjectives** | "make it look professional" | "Monochrome palette, 16px base font, 24px line height, no decorative elements" |
-| 18 | **No negative prompts for image AI** | "a portrait of a woman" | Add: "no watermark, no blur, no extra fingers, no distortion, no text overlay" |
-| 19 | **Prose prompt for Midjourney** | Full descriptive sentence | "subject, style, mood, lighting, composition, --ar 16:9 --v 6" |
-
----
+| # | Pattern | Bad | Fix |
+|---|---|---|---|
+| 13 | Missing output format | "explain this concept" | "1-sentence summary + 3 bullets under 20 words each" |
+| 14 | Implicit length | "write a summary" | "Exactly 3 sentences" |
+| 15 | Missing domain perspective | Specialized task, generic framing | Add a specific expert role only when it changes output |
+| 16 | Vague aesthetics | "make it look professional" | Concrete specs (palette, font size, line height, layout rules) |
+| 17 | Missing image negatives | "a portrait of a woman" | Add negative prompt (`no watermark, blur, distortion, text`) |
+| 18 | Prose for Midjourney | Full descriptive paragraph | Comma-separated descriptors + trailing `--ar`/`--v` flags |
 
 ## Scope Patterns
 
-| # | Pattern | Bad Example | Fixed |
-|---|---------|------------|-------|
-| 20 | **No scope boundary** | "fix my app" | "Fix only the login form validation in `src/auth.js`. Touch nothing else." |
-| 21 | **No stack constraints** | "build a React component" | "React 18, TypeScript strict, no external libraries, Tailwind only" |
-| 22 | **No stop condition for agents** | "build the whole feature" | Explicit stop conditions + meaningful milestones and verification evidence |
-| 23 | **No file path for IDE AI** | "update the login function" | "Update `handleLogin()` in `src/pages/Login.tsx` only" |
-| 24 | **Wrong template for tool** | GPT-style prose prompt used in Cursor | Adapt to File-Scope Template (Template G) |
-| 25 | **Pasting entire codebase** | Full repo context every prompt | Scope to only the relevant function and file |
-
----
+| # | Pattern | Bad | Fix |
+|---|---|---|---|
+| 19 | No scope boundary | "fix my app" | "Fix only login validation in `src/auth.js`; touch nothing else" |
+| 20 | Missing stack constraints | "build a React component" | "React 18, strict TypeScript, Tailwind only, no new deps" |
+| 21 | No agent stop condition | "build the whole feature" | Explicit stop gates, milestones, and verification output |
+| 22 | No file path for IDE AI | "update the login function" | "Update `handleLogin()` in `src/pages/Login.tsx` only" |
+| 23 | Wrong template for tool | Prose LLM prompt in Cursor | Use [Template G](templates-coding.md#template-g--file-scope) |
+| 24 | Full codebase pasted | Entire repo per prompt | Scope to only the relevant file and function |
 
 ## Reasoning Patterns
 
-| # | Pattern | Bad Example | Fixed |
-|---|---------|------------|-------|
-| 26 | **No audit contract for logic task** | "which approach is better?" | Request the recommendation, assumptions, decision criteria, evidence, and verification checks |
-| 27 | **Requesting hidden reasoning** | "show your chain of thought" | Remove it—ask for a concise rationale, evidence, and checks instead |
-| 28 | **Expecting inter-session memory** | "you already know my project" | Always re-provide the Memory Block in every new session |
-| 29 | **Contradicting prior work** | New prompt ignores earlier architecture | Include Memory Block with all established decisions |
-| 30 | **No grounding rule for factual tasks** | "summarize what experts say about X" | "Use only information you are highly confident is accurate. Say [uncertain] if not." |
-
----
+| # | Pattern | Bad | Fix |
+|---|---|---|---|
+| 25 | No audit contract | "which approach is better?" | Request conclusion, assumptions, criteria, evidence, and checks |
+| 26 | Requesting hidden CoT | "show your chain of thought" | Remove; ask for concise rationale, evidence, and verification |
 
 ## Agentic Patterns
 
-| # | Pattern | Bad Example | Fixed |
-|---|---------|------------|-------|
-| 31 | **No starting state** | "build me a REST API" | "Empty Node.js project, Express installed, `src/app.js` exists" |
-| 32 | **No target state** | "add authentication" | "`/src/middleware/auth.js` with JWT verify. `POST /login` and `POST /register` in `/src/routes/auth.js`" |
-| 33 | **Silent agent** | No progress output | "Report meaningful milestones, blockers, and final verification results" |
-| 34 | **Unlocked filesystem** | No file restrictions | "Only edit files inside `src/`. Do not touch `package.json`, `.env`, or any config file." |
-| 35 | **No human review trigger** | Agent decides everything autonomously | "Stop and ask before: deleting any file, adding any dependency, or changing the database schema" |
-| 36 | **Vague first turn for an agentic model** | "fix the auth bug" with no scope, files, or criteria | Use Template M for Claude or Template N for OpenAI tasks. Front-load the outcome, relevant context, file scope, constraints, action boundaries, and acceptance criteria. |
-| 37 | **Context rot on long sessions** | Repeats corrections while stale assumptions remain in context | Start a new session for unrelated work; otherwise compact around current decisions, constraints, failures, and target state. Delegate only independent, sizeable investigation. |
+| # | Pattern | Bad | Fix |
+|---|---|---|---|
+| 27 | No starting state | "build me a REST API" | State existing runtime, dependencies, and starter files |
+| 28 | No target state | "add authentication" | Name exact target files, endpoints, and middleware |
+| 29 | Silent agent | No progress contract | Require milestones, blockers, and final verification evidence |
+| 30 | Unlocked filesystem | No path limits | Restrict edits to target paths; list forbidden files/dirs |
+| 31 | No human approval gate | Unbounded autonomy | Stop and ask before deleting files, adding deps, or DB changes |
+| 32 | Vague agentic first turn | "fix the auth bug" | Use [Template M](templates-coding.md#template-m--current-claude-task-brief) or [Template N](templates-coding.md#template-n--openai-task-brief) |
+| 33 | Long-session context rot | Stale assumptions accumulate | Start fresh for unrelated work or compact around current state |
